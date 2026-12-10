@@ -23,7 +23,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $Repos = 'carp-dsp-portal', 'carp-dsp', 'carp.core-kotlin', 'health-workflow-interfaces'
 $Bundles = 'ubilife', 'ubilife-compare', 'ubilife-compare-live', 'ubilife-accumulation'
-$Image = "carp-dsp-portal:$Tag"
+$ServerImage = "carp-dsp-server:$Tag"
+$PortalImage = "carp-dsp-portal:$Tag"
 
 # Unix line endings: the server reads these files, and a CR would end up in values.
 function Write-Lines([string]$Path, [string[]]$Lines) {
@@ -54,8 +55,11 @@ foreach ($repo in $Repos) {
 }
 
 # 3. The image, with no cached layers.
-Invoke-Native 'docker build' {
-    docker build --no-cache --pull -f "$src\carp-dsp-portal\Dockerfile" -t $Image $src
+Invoke-Native 'docker build server' {
+    docker build --no-cache --pull -f "$src\carp-dsp-portal\Dockerfile" -t $ServerImage $src
+}
+Invoke-Native 'docker build portal' {
+    docker build --no-cache --pull -t $PortalImage "$src\carp-dsp-portal\web"
 }
 
 # 4. The package.
@@ -64,7 +68,7 @@ $pkg = Join-Path $Out $name
 if (Test-Path $pkg) { Remove-Item -Recurse -Force $pkg }
 New-Item -ItemType Directory -Force "$pkg\bundles" | Out-Null
 
-Invoke-Native 'docker save' { docker save -o "$pkg\image.tar" $Image }
+Invoke-Native 'docker save' { docker save -o "$pkg\image.tar" $ServerImage $PortalImage }
 Copy-Item "$src\carp-dsp-portal\deploy\docker-compose.yml", "$src\carp-dsp-portal\deploy\README.md" $pkg
 Write-Lines "$pkg\.env.example" ((Get-Content "$src\carp-dsp-portal\deploy\.env.example") -replace '^TAG=.*', "TAG=$Tag")
 foreach ($bundle in $Bundles) {
