@@ -531,6 +531,8 @@ data class ArtifactEntry(
     /** Display names for [stepId] and [outputId]. Null when the run predates them. */
     val stepName: String? = null,
     val outputName: String? = null,
+    /** True for an output of a leaf step: a result of the run rather than an intermediate. */
+    val isFinal: Boolean = false,
 )
 
 /**

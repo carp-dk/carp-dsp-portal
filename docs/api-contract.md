@@ -415,11 +415,19 @@ it from `<a download>` and `<img src>`:
 GET /api/artefacts/{executionId}/{stepId}/{outputId}
 ```
 
+Served as a download. For an HTML output, `?inline=true` serves it for display instead, with
+`Content-Security-Policy: sandbox allow-scripts allow-popups allow-downloads`, so a run's page
+runs in an opaque origin and cannot reach the portal. The Results page shows it in a frame
+with the same sandbox.
+
 In CARP WS this becomes a signed URL into object storage. The front end only
 ever follows `ArtifactEntry.downloadUrl`, so nothing on that side changes.
 
 `downloadUrl` and `preview` live on `ArtifactEntry`, not on the artefact, so the
 artefact types stay a faithful mirror of core.
+
+`GetRunArtefacts` sets `isFinal` on the outputs of the workflow's leaf steps, the
+same ones `ListResultSets` returns as `finals`. The Results page shows them first.
 
 ### Adding the mobgap run
 

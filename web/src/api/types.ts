@@ -476,6 +476,8 @@ export interface ArtifactEntry {
   /** Display names for `stepId` and `outputId`. Null when the run predates them. */
   stepName?: string | null;
   outputName?: string | null;
+  /** An output of a leaf step: a result of the run rather than an intermediate. */
+  isFinal?: boolean;
 }
 
 export interface ApiError {

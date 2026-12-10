@@ -37,6 +37,23 @@ object ResultSets {
     }
 
     /**
+     * Returns everything [executionId] produced, with [ArtifactEntry.isFinal] set on the
+     * outputs of the workflow's leaf steps, as the results list picks them.
+     */
+    fun runArtefacts(executionId: String): List<ArtifactEntry> {
+        val real = DspRunner.knows(executionId)
+        val entries = if (real) RunArtefacts.entries(executionId) else RunSimulator.artifacts(executionId)
+        if (entries.isEmpty()) return entries
+
+        val run = if (real) DspRunner.state(executionId) else RunSimulator.state(executionId)
+        val report = if (real) DspRunner.report(executionId) else RunSimulator.report(executionId)
+        val workflow = run?.let { WorkflowStore.get(it.workflowId)?.definition }
+
+        val finalKeys = finals(entries, report, workflow).map { it.stepId to it.outputId }.toSet()
+        return entries.map { it.copy(isFinal = (it.stepId to it.outputId) in finalKeys) }
+    }
+
+    /**
      * Returns the outputs of [workflow]'s leaf steps.
      *
      * Falls back to the last step that produced anything when the workflow is
