@@ -10,7 +10,7 @@ import dk.cachet.carp.dsp.portal.store.WorkflowStore
 import dk.cachet.carp.dsp.portal.store.ProtocolStore
 import dk.cachet.carp.dsp.portal.store.WorkflowParseException
 import java.nio.file.Files
-import dk.cachet.carp.analytics.application.plan.PlanIssueSeverity as EngineSeverity
+import carp.dsp.core.application.plan.PlanIssueSeverity as EngineSeverity
 
 /**
  * Validation by the engine that will run the workflow.

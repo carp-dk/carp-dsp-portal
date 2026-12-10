@@ -1,14 +1,16 @@
 services:
-  dsp-portal:
+  # The analytics API. Not published: the portal reaches it on the compose
+  # network. Uncomment the ports to call it directly while debugging.
+  dsp-server:
     build:
       # The directory holding this repo, carp-dsp and carp.core-kotlin. The
       # server is built against the last two, so all three have to be in the
       # context. Dockerfile.dockerignore keeps everything else out.
       context: ..
       dockerfile: carp-dsp-portal/Dockerfile
-    image: carp-dsp-portal:dev
-    ports:
-      - "8080:8080"
+    image: carp-dsp-server:dev
+    # ports:
+    #   - "8081:8080"
     environment:
       DSP_PORT: "8080"
       DSP_VERSION: "dev"
@@ -31,10 +33,23 @@ services:
     volumes:
       - portal-state:/state
       # Optional. The step library, demo workflows, scripts and sample data are
-      # baked into the image, so the portal runs without this. Mount a checkout
+      # baked into the image, so the server runs without this. Mount a checkout
       # to read them live instead - edit a step, restart, see it.
       # - ../carp-dsp:/repo:ro
       # and set DSP_REPO: "/repo" above.
+    restart: unless-stopped
+
+  # The web app. Passes /api and /health on to dsp-server.
+  dsp-portal:
+    build:
+      context: web
+    image: carp-dsp-portal:dev
+    ports:
+      - "8080:80"
+    environment:
+      DSP_API_URL: "http://dsp-server:8080"
+    depends_on:
+      - dsp-server
     restart: unless-stopped
 
   # Optional: a local stand-in for the CARP database, seeded from study exports,
