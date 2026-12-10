@@ -1,11 +1,8 @@
-# The portal on a server, from an image loaded with `docker load`. See README.md.
+# The portal on a server, from images loaded with `docker load`. See README.md.
 services:
-  dsp-portal:
-    image: carp-dsp-portal:${TAG:?set TAG in .env}
-    # Only this machine can reach the port. Put the server's reverse proxy, with
-    # access control, in front of it: whoever reaches the portal can run code.
-    ports:
-      - "${DSP_BIND:-127.0.0.1}:${DSP_PUBLISH_PORT:-8080}:8080"
+  # The analytics API. Not published: only the portal reaches it.
+  dsp-server:
+    image: carp-dsp-server:${TAG:?set TAG in .env}
     environment:
       DSP_PORT: "8080"
       DSP_VERSION: "${TAG}"
@@ -18,6 +15,19 @@ services:
       - .env
     volumes:
       - portal-state:/state
+    restart: unless-stopped
+
+  # The web app. Only this machine can reach the port. Put the server's reverse
+  # proxy, with access control, in front of it: whoever reaches the portal can
+  # run code.
+  dsp-portal:
+    image: carp-dsp-portal:${TAG}
+    ports:
+      - "${DSP_BIND:-127.0.0.1}:${DSP_PUBLISH_PORT:-8080}:80"
+    environment:
+      DSP_API_URL: "http://dsp-server:8080"
+    depends_on:
+      - dsp-server
     restart: unless-stopped
 
 volumes:

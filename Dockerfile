@@ -1,15 +1,7 @@
-# ── Stage 1: build the SPA ────────────────────────────────────────────────────
-FROM node:22-alpine AS web
-RUN corepack enable
+# The DSP server: the analytics API, with no web app. The portal is its own
+# image (web/Dockerfile) and reaches this one only through /api and /health.
 
-WORKDIR /web
-COPY carp-dsp-portal/web/package.json carp-dsp-portal/web/pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile || pnpm install
-
-COPY carp-dsp-portal/web/ ./
-RUN pnpm build
-
-# ── Stage 2: build the server ─────────────────────────────────────────────────
+# ── Stage 1: build the server ─────────────────────────────────────────────────
 #
 # The context is the directory holding the checkouts, not the portal alone. The
 # server depends on carp-dsp, which depends on carp.core-kotlin and
@@ -26,9 +18,6 @@ COPY carp.core-kotlin/ carp.core-kotlin/
 COPY health-workflow-interfaces/ health-workflow-interfaces/
 COPY carp-dsp/ carp-dsp/
 COPY carp-dsp-portal/ carp-dsp-portal/
-
-# The SPA is already built, and this image has no node.
-COPY --from=web /web/build/ carp-dsp-portal/server/src/main/resources/static/
 
 WORKDIR /build/carp-dsp-portal
 
@@ -48,7 +37,7 @@ RUN --mount=type=cache,target=/root/.gradle \
     ./gradlew :server:installDist :carp-dsp:carp.dsp.steps:taskRuntimeJar \
         -PskipWebBuild=true --no-daemon
 
-# ── Stage 3: the runtime base ─────────────────────────────────────────────────
+# ── Stage 2: the runtime base ─────────────────────────────────────────────────
 #
 # glibc rather than Alpine. pixi itself has a musl build, but the conda packages
 # it installs are linux-64 and glibc-linked, so an Alpine runtime solves an
@@ -62,7 +51,7 @@ RUN apt-get update && \
     curl -fsSL https://pixi.sh/install.sh | PIXI_HOME=/usr/local bash && \
     pixi --version
 
-# ── Stage 4: environments, for servers without internet ───────────────────────
+# ── Stage 3: environments, for servers without internet ───────────────────────
 #
 # Builds the environments these demo bundles need, with the same planning a run
 # does, at the path runs look for them. The runtime copies them onto the state
@@ -84,7 +73,7 @@ RUN mkdir -p /state/home/.carp-dsp/envs && \
     fi && \
     rm -rf /state/home/.cache
 
-# ── Stage 5: runtime ──────────────────────────────────────────────────────────
+# ── Stage 4: runtime ──────────────────────────────────────────────────────────
 FROM base
 
 COPY --from=server /build/carp-dsp-portal/server/build/install/server/ ./

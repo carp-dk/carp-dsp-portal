@@ -2,9 +2,9 @@ package dk.cachet.carp.dsp.portal.run
 
 import carp.dsp.core.infrastructure.execution.handlers.EnvironmentEntry
 import carp.dsp.core.infrastructure.execution.handlers.EnvironmentStore
-import dk.cachet.carp.analytics.application.plan.CondaEnvironmentRef
-import dk.cachet.carp.analytics.application.plan.PixiEnvironmentRef
-import dk.cachet.carp.analytics.application.plan.REnvironmentRef
+import carp.dsp.core.application.plan.CondaEnvironmentRef
+import carp.dsp.core.application.plan.PixiEnvironmentRef
+import carp.dsp.core.application.plan.REnvironmentRef
 import dk.cachet.carp.dsp.portal.api.EnvironmentDto
 import java.nio.file.Files
 import java.nio.file.Path

@@ -1,7 +1,7 @@
 package dk.cachet.carp.dsp.portal
 
 import carp.dsp.core.infrastructure.execution.handlers.EnvironmentStore
-import dk.cachet.carp.analytics.application.plan.PixiEnvironmentRef
+import carp.dsp.core.application.plan.PixiEnvironmentRef
 import dk.cachet.carp.dsp.portal.api.EnvironmentDto
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText

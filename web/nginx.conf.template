@@ -1,0 +1,52 @@
+# The portal's web server. Serves the built web app and passes /api and /health
+# on to the DSP server, so the browser sees one origin and CORS stays dev-only.
+#
+# ${DSP_API_URL} and ${DSP_RESOLVER} are filled in by the nginx image when the
+# container starts.
+
+server {
+    listen 80;
+
+    # The server is looked up per request, not at start, so the portal starts
+    # and stays healthy while the server is down. 127.0.0.11 is Docker's DNS.
+    resolver ${DSP_RESOLVER} valid=10s ipv6=off;
+    set $dsp_api ${DSP_API_URL};
+    root /usr/share/nginx/html;
+
+    # Bundle uploads go through here.
+    client_max_body_size 512m;
+
+    # This image's own health, without the server.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location /api/ {
+        proxy_pass $dsp_api;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Downloads and slow calls are passed through as they come.
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+
+    location = /health {
+        proxy_pass $dsp_api;
+    }
+
+    # Hashed assets never change under the same name.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Client-side routes get the app.
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ /index.html;
+    }
+}

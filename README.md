@@ -102,6 +102,12 @@ docker compose build
 docker compose up
 ```
 
+Two images: `dsp-server` (the analytics API, from `Dockerfile`) and
+`dsp-portal` (the web app on nginx, from `web/Dockerfile`). The portal is
+published on :8080 and passes `/api` and `/health` on to the server at
+`DSP_API_URL`; the server is not published. Each has its own health check:
+`/health` on the server, `/healthz` on the portal.
+
 Run it from this repo. The build context is the **parent** directory — the one
 holding `carp-dsp-portal`, `carp-dsp`, `carp.core-kotlin` and
 `health-workflow-interfaces` — because the server is built against all four
@@ -109,7 +115,7 @@ through the composite build. `Dockerfile.dockerignore` excludes everything else
 in that directory, so a neighbouring repo never enters the context.
 A hand-written `docker build .` from here will not work; use compose.
 
-The image is self-contained: the step library, demo workflows, scripts and
+The server image is self-contained: the step library, demo workflows, scripts and
 sample data are baked in, and it carries pixi, so it runs workflows for real
 with nothing mounted. Uncomment the `../carp-dsp:/repo:ro` volume and set
 `DSP_REPO=/repo` to read them live from a checkout instead — edit a step,
@@ -125,8 +131,8 @@ The environments the UbiLife bundles need are built into the image
 those workflows run on a server without internet. `--build-arg PREBUILT_ENVS=`
 skips them for a smaller image.
 
-To deploy to a server, see [deploy/README.md](deploy/README.md): one image
-file, built from clean clones of the committed code.
+To deploy to a server, see [deploy/README.md](deploy/README.md): one file
+holding both images, built from clean clones of the committed code.
 
 ## What is real and what is not
 

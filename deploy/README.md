@@ -1,7 +1,8 @@
 # Deploying the portal
 
-The portal as one image file, for a server with no registry and no internet.
-The environments the UbiLife workflows need are built into the image, so runs
+The portal as one file holding two images, the DSP server and the web portal,
+for a server with no registry and no internet.
+The environments the UbiLife workflows need are built into the server image, so runs
 never download packages.
 
 ## Build the package (on a machine with Docker and internet)
@@ -17,8 +18,8 @@ It builds from clean clones of those commits, with no cache, and writes
 
 | File | What it is |
 |---|---|
-| `image.tar` | The image, for `docker load` |
-| `docker-compose.yml` | Runs the image, state on a named volume |
+| `image.tar` | Both images, for `docker load` |
+| `docker-compose.yml` | Runs both, state on a named volume |
 | `.env.example` | Database and memory settings, `TAG` filled in |
 | `bundles/*.zip` | The UbiLife workflows, to upload |
 | `VERSIONS.txt` | The commit of each checkout |
