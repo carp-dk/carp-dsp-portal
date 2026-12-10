@@ -3,6 +3,7 @@ import {
   Box,
   Chip,
   Divider,
+  Link,
   Stack,
   Table,
   TableBody,
@@ -15,8 +16,9 @@ import { isInlineRenderable } from '../api/artifacts';
 import type { ArtifactEntry } from '../api/types';
 
 /**
- * What an artefact holds, shown under its name: an image inline, the first rows
- * of a table, or a value. Renders nothing for anything else.
+ * What an artefact holds, shown under its name: an image inline, an HTML page
+ * (an interactive plot) in a sandboxed frame, the first rows of a table, or a
+ * value. Renders nothing for anything else.
  *
  * `maxRows` caps the table rows shown, for lists.
  */
@@ -34,8 +36,14 @@ const ArtifactPreview = ({ entry, maxRows }: { entry: ArtifactEntry; maxRows?: n
             src={downloadUrl}
             alt={entry.outputName ?? entry.outputId}
             sx={{
+              // Never taller than most of the window: a tall figure (a map of a
+              // north-south trip) scales down whole rather than running off-screen.
               display: 'block',
+              width: 'auto',
+              height: 'auto',
               maxWidth: '100%',
+              maxHeight: '70vh',
+              objectFit: 'contain',
               borderRadius: 1,
               border: (t) => `1px solid ${t.palette.grey[200]}`,
             }}
@@ -57,6 +65,35 @@ const ArtifactPreview = ({ entry, maxRows }: { entry: ArtifactEntry; maxRows?: n
             </Stack>
           </Box>
         )}
+      </>
+    );
+  }
+
+  const mimeType = 'reference' in artifact ? artifact.reference?.mimeType : undefined;
+  if (downloadUrl && mimeType?.split(';')[0].trim() === 'text/html') {
+    // The server adds a CSP sandbox to ?inline=true; the frame's sandbox is the
+    // same rule on this side. No allow-same-origin: the page must not reach the portal.
+    const inlineUrl = `${downloadUrl}${downloadUrl.includes('?') ? '&' : '?'}inline=true`;
+    return (
+      <>
+        <Divider sx={{ my: 1.5 }} />
+        <Box
+          component="iframe"
+          src={inlineUrl}
+          title={entry.outputName ?? entry.outputId}
+          sandbox="allow-scripts allow-popups allow-downloads"
+          loading="lazy"
+          sx={{
+            display: 'block',
+            width: '100%',
+            height: 'min(600px, 70vh)',
+            borderRadius: 1,
+            border: (t) => `1px solid ${t.palette.grey[200]}`,
+          }}
+        />
+        <Link href={inlineUrl} target="_blank" rel="noopener noreferrer" variant="h6" sx={{ mt: 0.5, display: 'inline-block' }}>
+          Open in a new tab
+        </Link>
       </>
     );
   }

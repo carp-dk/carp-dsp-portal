@@ -21,7 +21,8 @@ import type { ArtifactEntry } from '../api/types';
 /**
  * Results view.
  *
- * Artefacts are grouped by branch, which is read off the flat type-string
+ * The outputs of the workflow's leaf steps come first, as the run's results.
+ * The rest are grouped by branch, which is read off the flat type-string
  * prefix - that prefix filtering is the documented contract, not a convenience.
  * Image and plot artefacts render inline; everything else is a row with type,
  * size and a download link.
@@ -55,7 +56,11 @@ const Results = () => {
   const entries = artefacts.data ?? [];
   const issues = report.data?.issues ?? [];
 
-  const grouped = entries.reduce<Record<string, ArtifactEntry[]>>((acc, entry) => {
+  const finals = entries.filter((entry) => entry.isFinal);
+
+  const grouped = entries
+    .filter((entry) => !entry.isFinal)
+    .reduce<Record<string, ArtifactEntry[]>>((acc, entry) => {
     const branch = branchOf(entry.artifact);
     (acc[branch] ??= []).push(entry);
     return acc;
@@ -98,6 +103,19 @@ const Results = () => {
         <Alert severity="info">
           No artefacts yet. They appear as steps complete.
         </Alert>
+      )}
+
+      {finals.length > 0 && (
+        <Box>
+          <Typography variant="h2_web" component="h2" gutterBottom>
+            Final results
+          </Typography>
+          <Stack spacing={2}>
+            {finals.map((entry) => (
+              <ArtifactCard key={`${entry.stepId}/${entry.outputId}`} entry={entry} />
+            ))}
+          </Stack>
+        </Box>
       )}
 
       {(Object.keys(BRANCH_LABELS) as ArtifactBranch[])

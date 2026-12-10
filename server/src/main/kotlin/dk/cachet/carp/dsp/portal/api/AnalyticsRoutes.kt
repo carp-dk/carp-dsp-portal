@@ -236,13 +236,7 @@ fun Route.analyticsRoutes() {
 
         post("/ArtefactRegistryService") {
             when (val request = call.receive<ArtefactRegistryRequest>()) {
-                is GetRunArtefacts -> call.respond(
-                    if (DspRunner.knows(request.executionId)) {
-                        RunArtefacts.entries(request.executionId)
-                    } else {
-                        RunSimulator.artifacts(request.executionId)
-                    },
-                )
+                is GetRunArtefacts -> call.respond(ResultSets.runArtefacts(request.executionId))
 
                 is ListResultSets -> call.respond(ResultSets.list(request.studyId))
             }
@@ -698,9 +692,20 @@ fun Route.analyticsRoutes() {
         val produced = RunArtefacts.file(executionId, stepId, outputId)
         if (produced != null) {
             val (file, contentType) = produced
+
+            // ?inline=true shows an HTML output in the page (an interactive plot)
+            // rather than downloading it. A run's HTML is untrusted, so the CSP
+            // sandbox gives it an opaque origin: it can run its own scripts but
+            // never reach the portal's cookies or API, even when opened directly.
+            val inline = call.request.queryParameters["inline"] == "true" &&
+                contentType.substringBefore(';').trim() == "text/html"
+            if (inline) {
+                call.response.header("Content-Security-Policy", "sandbox allow-scripts allow-popups allow-downloads")
+                call.response.header("X-Content-Type-Options", "nosniff")
+            }
             call.response.header(
                 HttpHeaders.ContentDisposition,
-                ContentDisposition.Attachment
+                (if (inline) ContentDisposition.Inline else ContentDisposition.Attachment)
                     .withParameter(ContentDisposition.Parameters.FileName, file.name)
                     .toString(),
             )
